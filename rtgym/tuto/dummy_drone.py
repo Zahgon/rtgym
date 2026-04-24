@@ -5,7 +5,7 @@ import math
 
 
 def clip(val, min_val, max_val):
-    return min(max(val, min_val), max_val)
+    pass
 
 
 class DummyRCDrone:
@@ -35,11 +35,7 @@ class DummyRCDrone:
         self.__run_th = Thread(target=self.__run, args=(), kwargs={}, daemon=True).start()
 
     def send_control(self, vel_x, vel_y):
-        norm = math.hypot(vel_x, vel_y)
-        if norm > self.max_vel:
-            vel_x = vel_x * self.max_vel / norm
-            vel_y = vel_y * self.max_vel / norm
-        Thread(target=self.__send_act, args=(vel_x, vel_y), kwargs={}, daemon=True).start()
+        pass
 
     def get_observation(self):
         self.__lock_obs.acquire()
@@ -49,39 +45,13 @@ class DummyRCDrone:
         return o_pos_x, o_pos_y
 
     def _send_obs(self, pos_x, pos_y):
-        Thread(target=self.__send_obs, args=(pos_x, pos_y), kwargs={}, daemon=True).start()
+        pass
 
     def __send_act(self, vel_x, vel_y):
-        t = time.time()
-        time.sleep(random.uniform(self.communication_delay_min, self.communication_delay_max))
-        self.__lock_act.acquire()
-        if t > self.__t_vel:
-            self.__t_vel = t
-            self.__vel_x = vel_x
-            self.__vel_y = vel_y
-        self.__lock_act.release()
+        pass
 
     def __send_obs(self, pos_x, pos_y):
-        t = time.time()
-        time.sleep(random.uniform(self.communication_delay_min, self.communication_delay_max))
-        self.__lock_obs.acquire()
-        if t > self.__t_obs:
-            self.__t_obs = t
-            self.__obs_pos_x = pos_x
-            self.__obs_pos_y = pos_y
-        self.__lock_obs.release()
+        pass
 
     def __run(self):
-        pos_x = 0.0
-        pos_y = 0.0
-        while True:
-            self.__lock_act.acquire()
-            vel_x = self.__vel_x
-            vel_y = self.__vel_y
-            self.__lock_act.release()
-            self._send_obs(pos_x, pos_y)
-            pos_x = pos_x + vel_x * self.control_sleep
-            pos_y = pos_y + vel_y * self.control_sleep
-            pos_x = clip(pos_x, - self.world_size, self.world_size)
-            pos_y = clip(pos_y, - self.world_size, self.world_size)
-            time.sleep(self.control_sleep)
+        pass

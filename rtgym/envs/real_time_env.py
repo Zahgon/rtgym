@@ -253,17 +253,7 @@ class RealTimeEnv(Env):
         It is recommended to draw a time diagram of your system
             action computation and observation capture can be performed in parallel
         """
-        now = time.perf_counter()
-        if now < self.__t_end + self.time_step_timeout:  # if either still in the previous time-step of within its allowed elasticity
-            self.__t_start = self.__t_end  # the new time-step starts when the previous time-step is supposed to finish or to have finished
-        else:  # if after the allowed elasticity
-            if not self.is_waiting:
-                warnings.warn(f"Time-step timed out. Elapsed since last time-step: {now - self.__t_end}")
-            else:
-                self.is_waiting = False
-            self.__t_start = now  # the elasticity is broken and reset (this should happen only after 'pausing' the environment)
-        self.__t_co = self.__t_start + self.start_obs_capture  # update time at which observation should be retrieved
-        self.__t_end = self.__t_start + self.time_step_duration  # update time at which the new time-step should finish
+        pass
 
     def _join_thread(self):
         """This is called at the beginning of every user-side API functions (step(), reset()...) for thread safety.
@@ -292,37 +282,17 @@ class RealTimeEnv(Env):
         self.time_initialized = True
 
     def _get_action_space(self):
-        return self.interface.get_action_space()
+        pass
 
     def _get_observation_space(self):
-        t = self.interface.get_observation_space()
-        if self.act_in_obs:
-            t = spaces.Tuple((*t.spaces, *((self._get_action_space(),) * self.act_buf_len)))
-        return t
+        pass
 
     def __send_act_get_obs_and_wait(self, action):
         """Applies the control and launches observation capture at the right timestamp.
 
         Caution: only one such function must run in parallel (always join thread)
         """
-        if self.benchmark:
-            self.bench.start_send_control_time()
-        act = self.act_prepro_func(action) if self.act_prepro_func else action
-        self.interface.send_control(act)
-        if self.benchmark:
-            self.bench.end_send_control_time()
-        self._update_timestamps()
-        now = time.perf_counter()
-        if now < self.__t_co:  # wait until it is time to capture observation
-            time.sleep(self.__t_co - now)
-        if self.benchmark:
-            self.bench.start_get_obs_time()
-        self.__update_obs_rew_terminated_truncated()  # capture observation
-        if self.benchmark:
-            self.bench.end_get_obs_time()
-        now = time.perf_counter()
-        if now < self.__t_end:  # wait until the end of the time-step
-            time.sleep(self.__t_end - now)
+        pass
 
     def __update_obs_rew_terminated_truncated(self):
         """Captures o, r, d asynchronously.
@@ -330,24 +300,12 @@ class RealTimeEnv(Env):
         Returns:
             observation of this step()
         """
-        self.__o_lock.acquire()
-        o, r, d, i = self.interface.get_obs_rew_terminated_info()
-        elt = o
-        if self.obs_prepro_func:
-            elt = self.obs_prepro_func(elt)
-        elt = tuple(elt)
-        self.__obs, self.__rew, self.__terminated, self.__info = elt, r, d, i
-        self.__o_set_flag.set()
-        self.__o_lock.release()
+        pass
 
     def _retrieve_obs_rew_terminated_info(self):
         """Waits for new available o r d i and retrieves them.
         """
-        self.__o_set_flag.wait()
-        self.__o_lock.acquire()
-        elt, r, d, i = self.__obs, self.__rew, self.__terminated, self.__info
-        self.__o_lock.release()
-        return elt, r, d, i
+        pass
 
     def init_action_buffer(self):
         for _ in range(self.act_buf_len):
@@ -422,33 +380,10 @@ class RealTimeEnv(Env):
 
         If you want to "pause" the environment at some point, use the wait() method.
         """
-        if self.benchmark:
-            self.bench.start_step_time()
-        self._join_thread()
-        if self.benchmark:
-            self.bench.end_step_join_time()
-        self.current_step += 1
-        self.act_buf.append(action)  # the action is always appended to the buffer
-        if self.running:
-            obs, rew, terminated, info = self._retrieve_obs_rew_terminated_info()
-        else:
-            raise RuntimeError("The episode is terminated or truncated. Call reset before step.")
-        truncated = (self.current_step >= self.ep_max_length) if not terminated else False
-        done = (terminated or truncated)
-        if not done:  # apply action only when not done
-            self._run_time_step(action)
-        else:
-            self.running = False
-            if self.wait_on_done:
-                self.wait()
-        if self.act_in_obs:
-            obs = tuple((*obs, *tuple(self.act_buf),))
-        if self.benchmark:
-            self.bench.end_step_time()
-        return obs, rew, terminated, truncated, info
+        pass
 
     def stop(self):
-        self._join_thread()
+        pass
 
     def wait(self):
         """"Pauses" the environment.
@@ -480,9 +415,7 @@ class RealTimeEnv(Env):
         Returns:
             The output of the rtgym interface render() method (None by default)
         """
-        if join_thread:
-            self._join_thread()
-        return self.interface.render()
+        pass
 
     def set_default_action(self, default_action):
         """Changes the default action.
@@ -498,7 +431,7 @@ class RealTimeEnv(Env):
         Args:
             default_action: numpy.array: new default action (make sure it complies with the action space)
         """
-        self.default_action = default_action
+        pass
 
     def set_time_step_duration(self, time_step_duration: float, time_step_timeout_factor: float = None):
         """
@@ -514,11 +447,7 @@ class RealTimeEnv(Env):
             time_step_duration: float: new time step duration (in seconds)
             time_step_timeout_factor: float (optional): new maximum elasticity (in time steps)
         """
-        self._join_thread()
-        if time_step_timeout_factor is not None:
-            self.time_step_timeout_factor = time_step_timeout_factor
-        self.time_step_duration = time_step_duration
-        self.time_step_timeout = self.time_step_duration * self.time_step_timeout_factor
+        pass
 
     def set_start_obs_capture(self, start_obs_capture: float):
         """
@@ -529,8 +458,7 @@ class RealTimeEnv(Env):
         Args:
             start_obs_capture: float: new observation capture time (in seconds)
         """
-        self._join_thread()
-        self.start_obs_capture = start_obs_capture
+        pass
 
     def set_ep_max_length(self, ep_max_length: int):
         """
@@ -539,8 +467,7 @@ class RealTimeEnv(Env):
         Args:
             ep_max_length: int: new maximum episode length (in time steps)
         """
-        self._join_thread()
-        self.ep_max_length = ep_max_length
+        pass
 
 
 # ======================================================================================================================
@@ -654,17 +581,7 @@ class RealTimeEnvTS(Env):
         It is recommended to draw a time diagram of your system
             action computation and observation capture can be performed in parallel
         """
-        now = time.perf_counter()
-        if now < self.__t_end + self.time_step_timeout:  # if either still in the previous time-step of within its allowed elasticity
-            self.__t_start = self.__t_end  # the new time-step starts when the previous time-step is supposed to finish or to have finished
-        else:  # if after the allowed elasticity
-            if not self.is_waiting:
-                warnings.warn(f"Time-step timed out. Elapsed since last time-step: {now - self.__t_end}")
-            else:
-                self.is_waiting = False
-            self.__t_start = now  # the elasticity is broken and reset (this should happen only after 'pausing' the environment)
-        self.__t_co = self.__t_start + self.start_obs_capture  # update time at which observation should be retrieved
-        self.__t_end = self.__t_start + self.time_step_duration  # update time at which the new time-step should finish
+        pass
 
     def _wait_thread(self):
         """This is called at the beginning of every user-side API functions (step(), reset()...) for thread safety.
@@ -697,37 +614,17 @@ class RealTimeEnvTS(Env):
         self.time_initialized = True
 
     def _get_action_space(self):
-        return self.interface_action_space  # should be safe
+        pass
 
     def _get_observation_space(self):
-        t = self.interface_observation_space
-        if self.act_in_obs:
-            t = spaces.Tuple((*t.spaces, *((self._get_action_space(),) * self.act_buf_len)))
-        return t
+        pass
 
     def __send_act_get_obs_and_wait(self, action):
         """Applies the control and launches observation capture at the right timestamp.
 
         Caution: only one such function must run in parallel (always join thread)
         """
-        if self.benchmark:
-            self.bench.start_send_control_time()
-        act = self.act_prepro_func(action) if self.act_prepro_func else action
-        self.__interface.send_control(act)
-        if self.benchmark:
-            self.bench.end_send_control_time()
-        self._update_timestamps()
-        now = time.perf_counter()
-        if now < self.__t_co:  # wait until it is time to capture observation
-            time.sleep(self.__t_co - now)
-        if self.benchmark:
-            self.bench.start_get_obs_time()
-        self.__update_obs_rew_terminated_truncated()  # capture observation
-        if self.benchmark:
-            self.bench.end_get_obs_time()
-        now = time.perf_counter()
-        if now < self.__t_end:  # wait until the end of the time-step
-            time.sleep(self.__t_end - now)
+        pass
 
     def __update_obs_rew_terminated_truncated(self):
         """Captures o, r, d asynchronously.
@@ -735,51 +632,15 @@ class RealTimeEnvTS(Env):
         Returns:
             observation of this step()
         """
-        self.__o_lock.acquire()
-        o, r, d, i = self.__interface.get_obs_rew_terminated_info()
-        elt = o
-        if self.obs_prepro_func:
-            elt = self.obs_prepro_func(elt)
-        elt = tuple(elt)
-        self.__obs, self.__rew, self.__terminated, self.__info = elt, r, d, i
-        self.__o_set_flag.set()
-        self.__o_lock.release()
+        pass
 
     def __background_thread(self):
-        self.__interface = self.interface_cls(*self.interface_args, **self.interface_kwargs)
-        self.default_action = self.__interface.get_default_action()
-        self.interface_action_space = self.__interface.get_action_space()
-        self.interface_observation_space = self.__interface.get_observation_space()
-        self.__ev_logic.set()
-
-        while True:
-            self.__ev_start_ts.wait()
-            self.__ev_start_ts.clear()
-            if self.__die:
-                break
-            elif self.__special_flag:
-                if self.__reset_flag:
-                    seed, options = self.__reset_args
-                    self.__reset_result = self.__interface.reset(seed=seed, options=options)
-                    self.__reset_flag = False
-                    self.__ev_end_reset.set()
-                elif self.__wait_flag:
-                    self.__interface.wait()
-                    self.__wait_flag = False
-                    self.__ev_end_wait.set()
-                self.__special_flag = False
-            else:
-                self.__send_act_get_obs_and_wait(self.__action)
-            self.__ev_end_ts.set()
+        pass
 
     def _retrieve_obs_rew_terminated_info(self):
         """Waits for new available o r d i and retrieves them.
         """
-        self.__o_set_flag.wait()
-        self.__o_lock.acquire()
-        elt, r, d, i = self.__obs, self.__rew, self.__terminated, self.__info
-        self.__o_lock.release()
-        return elt, r, d, i
+        pass
 
     def init_action_buffer(self):
         for _ in range(self.act_buf_len):
@@ -862,33 +723,10 @@ class RealTimeEnvTS(Env):
 
         If you want to "pause" the environment at some point, use the wait() method.
         """
-        if self.benchmark:
-            self.bench.start_step_time()
-        self._wait_thread()
-        if self.benchmark:
-            self.bench.end_step_join_time()
-        self.current_step += 1
-        self.act_buf.append(action)  # the action is always appended to the buffer
-        if self.running:
-            obs, rew, terminated, info = self._retrieve_obs_rew_terminated_info()
-        else:
-            raise RuntimeError("The episode is terminated or truncated. Call reset before step.")
-        truncated = (self.current_step >= self.ep_max_length) if not terminated else False
-        done = (terminated or truncated)
-        if not done:  # apply action only when not done
-            self._run_time_step(action)
-        else:
-            self.running = False
-            if self.wait_on_done:
-                self.wait()
-        if self.act_in_obs:
-            obs = tuple((*obs, *tuple(self.act_buf),))
-        if self.benchmark:
-            self.bench.end_step_time()
-        return obs, rew, terminated, truncated, info
+        pass
 
     def stop(self):
-        self._wait_thread()
+        pass
 
     def wait(self):
         """"Pauses" the environment.
@@ -922,9 +760,7 @@ class RealTimeEnvTS(Env):
                 The render method of your interface is called outside the Real-Time Gym thread.
                 Caution: when join_thread is True, render() is not compatible with benchmarks().
         """
-        if join_thread:
-            self._wait_thread()
-        return self.__interface.render()
+        pass
 
     def set_default_action(self, default_action):
         """Changes the default action.
@@ -940,7 +776,7 @@ class RealTimeEnvTS(Env):
         Args:
             default_action: numpy.array: new default action (make sure it complies with the action space)
         """
-        self.default_action = default_action
+        pass
 
     def set_time_step_duration(self, time_step_duration: float, time_step_timeout_factor: float = None):
         """
@@ -956,11 +792,7 @@ class RealTimeEnvTS(Env):
             time_step_duration: float: new time step duration (in seconds)
             time_step_timeout_factor: float (optional): new maximum elasticity (in time steps)
         """
-        self._wait_thread()
-        if time_step_timeout_factor is not None:
-            self.time_step_timeout_factor = time_step_timeout_factor
-        self.time_step_duration = time_step_duration
-        self.time_step_timeout = self.time_step_duration * self.time_step_timeout_factor
+        pass
 
     def set_start_obs_capture(self, start_obs_capture: float):
         """
@@ -971,8 +803,7 @@ class RealTimeEnvTS(Env):
         Args:
             start_obs_capture: float: new observation capture time (in seconds)
         """
-        self._wait_thread()
-        self.start_obs_capture = start_obs_capture
+        pass
 
     def set_ep_max_length(self, ep_max_length: int):
         """
@@ -981,5 +812,4 @@ class RealTimeEnvTS(Env):
         Args:
             ep_max_length: int: new maximum episode length (in time steps)
         """
-        self._wait_thread()
-        self.ep_max_length = ep_max_length
+        pass

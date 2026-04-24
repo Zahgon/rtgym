@@ -114,34 +114,16 @@ class Benchmark:
     def start_send_control_time(self):
         """before run_time_step.
         """
-        self._b_lock.acquire()
-        now = time.perf_counter()
-        if self.__start_send_control_time is not None:
-            self.time_step_duration, self.time_step_duration_dev = self.running_average(new_val=now - self.__start_send_control_time, old_avg=self.time_step_duration, old_avg_dev=self.time_step_duration_dev)
-        self.__start_send_control_time = now
-        self._b_lock.release()
+        pass
 
     def start_get_obs_time(self):
-        self._b_lock.acquire()
-        now = time.perf_counter()
-        self.__start_get_obs_time = now
-        self._b_lock.release()
+        pass
 
     def end_get_obs_time(self):
-        self._b_lock.acquire()
-        now = time.perf_counter()
-        if self.__start_get_obs_time is not None:
-            self.get_obs_duration, self.get_obs_duration_dev = self.running_average(new_val=now - self.__start_get_obs_time, old_avg=self.get_obs_duration, old_avg_dev=self.get_obs_duration_dev)
-        self.__end_get_obs_time = now
-        self._b_lock.release()
+        pass
 
     def end_send_control_time(self):
-        self._b_lock.acquire()
-        now = time.perf_counter()
-        if self.__start_send_control_time is not None:
-            self.send_control_duration, self.send_control_duration_dev = self.running_average(new_val=now - self.__start_send_control_time, old_avg=self.send_control_duration, old_avg_dev=self.send_control_duration_dev)
-        self.__end_send_control_time = now
-        self._b_lock.release()
+        pass
 
 
 class TraceBenchmark(Benchmark):
@@ -244,25 +226,13 @@ class TraceBenchmark(Benchmark):
     def start_send_control_time(self):
         """before run_time_step.
         """
-        self._b_lock.acquire()
-        now = time.perf_counter()
-        self.__start_send_control_time.append(now)
-        self._b_lock.release()
+        pass
 
     def start_get_obs_time(self):
-        self._b_lock.acquire()
-        now = time.perf_counter()
-        self.__start_get_obs_time.append(now)
-        self._b_lock.release()
+        pass
 
     def end_get_obs_time(self):
-        self._b_lock.acquire()
-        now = time.perf_counter()
-        self.__end_get_obs_time.append(now)
-        self._b_lock.release()
+        pass
 
     def end_send_control_time(self):
-        self._b_lock.acquire()
-        now = time.perf_counter()
-        self.__end_send_control_time.append(now)
-        self._b_lock.release()
+        pass
